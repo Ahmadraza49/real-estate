@@ -23,8 +23,10 @@ export async function connectDB() {
   try {
     await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
   } catch (err) {
+    // never print the password that is inside the connection string
+    const safeUri = uri.replace(/\/\/[^@/]*@/, "//***:***@");
     console.error(`
-Could not connect to MongoDB at ${uri}
+Could not connect to MongoDB at ${safeUri}
 ${err.message}
 `);
     console.error("Install MongoDB Community locally, or set MONGO_URI in server/.env to a free MongoDB Atlas connection string.");

@@ -23,7 +23,7 @@ function Hero() {
   const [form, setForm] = useState({ type: "", city: "", maxPrice: "" });
 
   useEffect(() => {
-    api("/properties/meta/summary").then((d) => setCities(d.cities)).catch(() => {});
+    api("/properties/meta/summary").then((d) => setCities(d.cities || [])).catch(() => {});
   }, []);
 
   const submit = (e) => {
@@ -177,7 +177,7 @@ function Stats({ summary }) {
 function Featured() {
   const [items, setItems] = useState(null);
   useEffect(() => {
-    api("/properties?featured=true&limit=6&status=for-sale").then((d) => setItems(d.items)).catch(() => setItems([]));
+    api("/properties?featured=true&limit=6&status=for-sale").then((d) => setItems(d.items || [])).catch(() => setItems([]));
   }, []);
 
   return (

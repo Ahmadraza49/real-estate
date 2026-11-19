@@ -28,7 +28,7 @@ export default function Properties() {
   const qs = params.toString();
 
   useEffect(() => {
-    api("/properties/meta/summary").then((d) => setCities(d.cities)).catch(() => {});
+    api("/properties/meta/summary").then((d) => setCities(d.cities || [])).catch(() => {});
   }, []);
 
   useEffect(() => {
