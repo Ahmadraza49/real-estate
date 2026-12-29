@@ -43,7 +43,14 @@ const RESET_MINUTES = 30;
 const hashToken = (t) => crypto.createHash("sha256").update(t).digest("hex");
 const siteUrl = () => (process.env.CLIENT_URL || "http://localhost:5173").split(",")[0].trim().replace(/\/+$/, "");
 
+// "Forgot password" needs a way to deliver the link: email in production, the server terminal in development.
+// Without email set up on the live site the feature is simply switched off and the link is hidden.
+const resetAvailable = () => mailEnabled() || process.env.NODE_ENV !== "production";
+
+router.get("/options", (_req, res) => res.json({ passwordReset: resetAvailable() }));
+
 router.post("/forgot", async (req, res) => {
+  if (!resetAvailable()) return res.status(503).json({ message: "Password reset isn't available on this site." });
   const email = String(req.body?.email || "").trim().toLowerCase();
   if (!EMAIL_RE.test(email)) return res.status(400).json({ message: "Please enter a valid email" });
   // same answer whether the email has an account or not, so nobody can probe which emails are registered
@@ -60,8 +67,8 @@ router.post("/forgot", async (req, res) => {
   const link = `${siteUrl()}/reset-password?token=${token}`;
 
   if (!mailEnabled()) {
-    if (process.env.NODE_ENV === "production") console.warn("Password reset asked, but email is not set up (BREVO_API_KEY / MAIL_FROM).");
-    else console.log(`\n[dev] Email is not set up, so here is the reset link for ${email}:\n${link}\n`);
+    // development only (see resetAvailable): no email service, so show the link in the terminal
+    console.log(`\n[dev] Email is not set up, so here is the reset link for ${email}:\n${link}\n`);
     return res.json(answer);
   }
   try {

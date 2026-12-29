@@ -25,7 +25,7 @@ A full-stack property-for-sale website with listings, search, favourites, viewin
 - "Sell your property" form with photo upload (compressed in the browser)
 - Chat assistant that understands queries like "3 bed house in Lahore under 5 crore", including Roman Urdu, with voice input
 - Register / log in (JWT) and save favourites
-- Forgot password: emailed reset link (valid 30 minutes); resetting signs out every other device
+- Optional forgot password: emailed reset link (valid 30 minutes), resetting signs out every other device. Switched on by adding a free Brevo API key; without it the link is hidden
 - Newsletter sign-up
 
 **For the admin**

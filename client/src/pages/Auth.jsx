@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { AuthCard, PasswordInput } from "../components/AuthParts";
+import { usePasswordReset } from "../lib/authOptions";
 
 export default function Auth({ mode }) {
   const isLogin = mode === "login";
@@ -12,6 +13,7 @@ export default function Auth({ mode }) {
   const [form, setForm] = useState({ name: "", email: location.state?.email || "", password: "" });
   const [error, setError] = useState(null); // { text, status }
   const [busy, setBusy] = useState(false);
+  const canReset = usePasswordReset();
 
   const change = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -53,7 +55,7 @@ export default function Auth({ mode }) {
           autoComplete={isLogin ? "current-password" : "new-password"}
         />
 
-        {isLogin && (
+        {isLogin && canReset && (
           <div className="text-right -mt-1">
             <Link to="/forgot-password" state={carry} className="text-sm text-white/50 hover:text-gold">
               Forgot password?
@@ -68,12 +70,17 @@ export default function Auth({ mode }) {
             {!isLogin && error.status === 409 && (
               <p className="mt-2 text-white/70">
                 Is this you?{" "}
-                <Link to="/login" state={carry} className="text-gold hover:underline">Log in</Link>
-                {" "}or{" "}
-                <Link to="/forgot-password" state={carry} className="text-gold hover:underline">reset your password</Link>.
+                <Link to="/login" state={carry} className="text-gold hover:underline">Log in instead</Link>
+                {canReset && (
+                  <>
+                    {" "}or{" "}
+                    <Link to="/forgot-password" state={carry} className="text-gold hover:underline">reset your password</Link>
+                  </>
+                )}
+                .
               </p>
             )}
-            {isLogin && error.status === 401 && (
+            {isLogin && canReset && error.status === 401 && (
               <p className="mt-2 text-white/70">
                 Forgot it?{" "}
                 <Link to="/forgot-password" state={carry} className="text-gold hover:underline">Reset your password</Link>.
