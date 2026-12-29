@@ -31,7 +31,12 @@ const app = express();
 if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
-app.use(cors({ origin: (process.env.CLIENT_URL || "http://localhost:5173").split(",") }));
+// browsers send the origin without a trailing slash, so "https://site.app/" in CLIENT_URL would never match
+const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
+  .split(",")
+  .map((o) => o.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
+app.use(cors({ origin: allowedOrigins }));
 // only the inquiries route accepts photos, so only it gets the larger body limit
 app.use("/api/inquiries", express.json({ limit: "4mb" }));
 app.use(express.json({ limit: "1mb" }));
