@@ -45,6 +45,8 @@ const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHea
 const inquiryLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: true });
 
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
+// reset emails: a few per hour per visitor, so nobody can flood someone's inbox
+app.use("/api/auth/forgot", rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: true }));
 app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api/properties", propertyRoutes);
 app.use("/api/inquiries", inquiryLimiter, inquiryRoutes);

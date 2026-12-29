@@ -25,6 +25,7 @@ A full-stack property-for-sale website with listings, search, favourites, viewin
 - "Sell your property" form with photo upload (compressed in the browser)
 - Chat assistant that understands queries like "3 bed house in Lahore under 5 crore", including Roman Urdu, with voice input
 - Register / log in (JWT) and save favourites
+- Forgot password: emailed reset link (valid 30 minutes); resetting signs out every other device
 - Newsletter sign-up
 
 **For the admin**
@@ -77,6 +78,7 @@ The admin account is created from `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `server/.e
 | `CLIENT_URL` | Address of the website, for CORS (comma-separate several) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The admin account |
 | `DEMO_EMAIL`, `DEMO_PASSWORD` | Optional read-only demo account |
+| `BREVO_API_KEY`, `MAIL_FROM`, `MAIL_FROM_NAME` | Optional: sends "forgot password" emails through [Brevo](https://www.brevo.com) (free). Without them the reset link is printed in the server terminal during development |
 
 **client/.env**
 
@@ -90,7 +92,7 @@ The admin account is created from `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `server/.e
 
 | Method | Route | Access |
 | --- | --- | --- |
-| POST | /api/auth/register, /api/auth/login | public |
+| POST | /api/auth/register, /api/auth/login, /api/auth/forgot, /api/auth/reset | public |
 | GET | /api/auth/me | user |
 | GET | /api/properties, /api/properties/:id, /api/properties/suggest, /api/properties/meta/summary | public |
 | POST | /api/properties/:id/view | public |

@@ -1,4 +1,6 @@
+import crypto from "node:crypto";
 import { Router } from "express";
+import { mailEnabled, resetEmail, sendMail } from "../mail.js";
 import User from "../models/User.js";
 import { protect, signToken } from "../middleware/auth.js";
 
@@ -36,5 +38,56 @@ router.post("/login", async (req, res) => {
 });
 
 router.get("/me", protect, (req, res) => res.json({ user: publicUser(req.user) }));
+
+const RESET_MINUTES = 30;
+const hashToken = (t) => crypto.createHash("sha256").update(t).digest("hex");
+const siteUrl = () => (process.env.CLIENT_URL || "http://localhost:5173").split(",")[0].trim().replace(/\/+$/, "");
+
+router.post("/forgot", async (req, res) => {
+  const email = String(req.body?.email || "").trim().toLowerCase();
+  if (!EMAIL_RE.test(email)) return res.status(400).json({ message: "Please enter a valid email" });
+  // same answer whether the email has an account or not, so nobody can probe which emails are registered
+  const answer = { message: "If an account exists for this email, a reset link is on its way. Check your inbox and spam folder." };
+
+  const user = await User.findOne({ email });
+  // admin/demo passwords come from the server's .env, a reset would be undone on the next restart
+  if (!user || user.role !== "user") return res.json(answer);
+
+  const token = crypto.randomBytes(32).toString("hex");
+  user.resetTokenHash = hashToken(token);
+  user.resetTokenExpires = new Date(Date.now() + RESET_MINUTES * 60 * 1000);
+  await user.save();
+  const link = `${siteUrl()}/reset-password?token=${token}`;
+
+  if (!mailEnabled()) {
+    if (process.env.NODE_ENV === "production") console.warn("Password reset asked, but email is not set up (BREVO_API_KEY / MAIL_FROM).");
+    else console.log(`\n[dev] Email is not set up, so here is the reset link for ${email}:\n${link}\n`);
+    return res.json(answer);
+  }
+  try {
+    await sendMail({ to: user.email, name: user.name, ...resetEmail({ name: user.name, link }) });
+  } catch (err) {
+    console.error("Could not send the reset email:", err.message);
+    return res.status(502).json({ message: "We couldn't send the email right now. Please try again in a few minutes." });
+  }
+  res.json(answer);
+});
+
+router.post("/reset", async (req, res) => {
+  const token = typeof req.body?.token === "string" ? req.body.token : "";
+  const password = typeof req.body?.password === "string" ? req.body.password : "";
+  if (password.length < 6 || password.length > 128)
+    return res.status(400).json({ message: "Password must be 6 to 128 characters" });
+  const user = token
+    ? await User.findOne({ resetTokenHash: hashToken(token), resetTokenExpires: { $gt: new Date() } })
+    : null;
+  if (!user) return res.status(400).json({ message: "This reset link is invalid or has expired. Please ask for a new one." });
+
+  user.password = password;
+  user.resetTokenHash = undefined;
+  user.resetTokenExpires = undefined;
+  await user.save(); // also signs out every other device (passwordChangedAt)
+  res.json({ token: signToken(user._id), user: publicUser(user), message: "Password changed. You are now logged in." });
+});
 
 export default router;

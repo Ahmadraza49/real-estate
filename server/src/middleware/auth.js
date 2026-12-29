@@ -9,9 +9,12 @@ export async function protect(req, res, next) {
   const token = header.startsWith("Bearer ") ? header.slice(7) : null;
   if (!token) return res.status(401).json({ message: "Not authenticated" });
   try {
-    const { id } = jwt.verify(token, process.env.JWT_SECRET);
+    const { id, iat } = jwt.verify(token, process.env.JWT_SECRET);
     const user = await User.findById(id);
     if (!user) return res.status(401).json({ message: "User no longer exists" });
+    // the password was changed (e.g. reset) after this login was issued: log in again
+    if (user.passwordChangedAt && iat * 1000 < user.passwordChangedAt.getTime())
+      return res.status(401).json({ message: "Password was changed, please log in again" });
     req.user = user;
     next();
   } catch {

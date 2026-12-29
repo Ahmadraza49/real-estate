@@ -71,6 +71,7 @@ export function AuthProvider({ children }) {
       favorites,
       login: (b) => authenticate("/auth/login", b),
       register: (b) => authenticate("/auth/register", b),
+      resetPassword: (b) => authenticate("/auth/reset", b),
       logout,
       toggleFavorite,
     }),

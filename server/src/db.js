@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import path from "node:path";
 import fs from "node:fs";
+import dns from "node:dns";
 import { fileURLToPath } from "node:url";
 
 let memoryServer;
@@ -21,7 +22,16 @@ export async function connectDB() {
   }
 
   try {
-    await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
+    try {
+      await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
+    } catch (err) {
+      // Atlas "mongodb+srv://" addresses need a DNS SRV lookup. Some PCs point Node at a DNS server that
+      // isn't running (e.g. 127.0.0.1 left behind by a VPN): retry once through public DNS.
+      if (!/querySrv|ENOTFOUND|ECONNREFUSED/.test(err.message) || !uri.startsWith("mongodb+srv://")) throw err;
+      console.warn(`DNS lookup failed (${err.message}), retrying with public DNS...`);
+      dns.setServers(["8.8.8.8", "1.1.1.1"]);
+      await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
+    }
   } catch (err) {
     // never print the password that is inside the connection string
     const safeUri = uri.replace(/\/\/[^@/]*@/, "//***:***@");

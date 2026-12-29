@@ -28,6 +28,10 @@ export async function api(path, { method = "GET", body } = {}) {
     window.dispatchEvent(new Event("auth:expired"));
     throw new Error("Your session has expired. Please log in again.");
   }
-  if (!res.ok) throw new Error(data.message || "Request failed");
+  if (!res.ok) {
+    const err = new Error(data.message || "Request failed");
+    err.status = res.status;
+    throw err;
+  }
   return data;
 }
