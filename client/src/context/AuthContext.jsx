@@ -29,6 +29,15 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, [loadFavorites]);
 
+  useEffect(() => {
+    const onExpired = () => {
+      setUser(null);
+      setFavorites([]);
+    };
+    window.addEventListener("auth:expired", onExpired);
+    return () => window.removeEventListener("auth:expired", onExpired);
+  }, []);
+
   const authenticate = async (path, body) => {
     const { token, user } = await api(path, { method: "POST", body });
     localStorage.setItem("re_token", token);

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Navigate, Route, Routes, useLocation, Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "./context/AuthContext";
@@ -6,22 +6,24 @@ import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import ChatWidget from "./components/ChatWidget";
 import WhatsAppButton from "./components/WhatsAppButton";
-import Sell from "./pages/Sell";
 import { CursorGlow, ScrollProgress, Spinner } from "./components/ui";
 import Home from "./pages/Home";
-import Properties from "./pages/Properties";
-import PropertyDetail from "./pages/PropertyDetail";
-import Auth from "./pages/Auth";
-import Favorites from "./pages/Favorites";
-import Contact from "./pages/Contact";
-import Admin from "./pages/Admin";
+
+// the home page loads with the app; every other page is downloaded only when it is first opened
+const Properties = lazy(() => import("./pages/Properties"));
+const PropertyDetail = lazy(() => import("./pages/PropertyDetail"));
+const Sell = lazy(() => import("./pages/Sell"));
+const Auth = lazy(() => import("./pages/Auth"));
+const Favorites = lazy(() => import("./pages/Favorites"));
+const Contact = lazy(() => import("./pages/Contact"));
+const Admin = lazy(() => import("./pages/Admin"));
 
 function Protected({ children, admin = false }) {
   const { user, loading } = useAuth();
   const location = useLocation();
   if (loading) return <div className="pt-40"><Spinner /></div>;
   if (!user) return <Navigate to="/login" state={{ from: location.pathname }} replace />;
-  if (admin && user.role !== "admin") return <Navigate to="/" replace />;
+  if (admin && user.role !== "admin" && user.role !== "demo") return <Navigate to="/" replace />;
   return children;
 }
 
@@ -63,6 +65,7 @@ export default function App() {
           transition={{ duration: 0.25 }}
           className="relative z-[2]"
         >
+          <Suspense fallback={<div className="min-h-screen pt-40"><Spinner /></div>}>
           <Routes location={location}>
             <Route path="/" element={<Home />} />
             <Route path="/properties" element={<Properties />} />
@@ -75,6 +78,7 @@ export default function App() {
             <Route path="/admin" element={<Protected admin><Admin /></Protected>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </Suspense>
           <Footer />
         </motion.main>
       </AnimatePresence>

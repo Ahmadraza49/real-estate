@@ -20,7 +20,7 @@ export default function Auth({ mode }) {
     setError("");
     try {
       const user = await (isLogin ? login(form) : register(form));
-      navigate(location.state?.from || (user.role === "admin" ? "/admin" : "/properties"), { replace: true });
+      navigate(location.state?.from || (user.role === "admin" || user.role === "demo" ? "/admin" : "/properties"), { replace: true });
     } catch (err) {
       setError(err.message);
       setBusy(false);

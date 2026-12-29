@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { FaPlus, FaEdit, FaTrash, FaTimes, FaCheck } from "react-icons/fa";
 import { api } from "../lib/api";
 import { formatPrice, TYPE_LABELS } from "../lib/format";
+import { useAuth } from "../context/AuthContext";
 
 const EMPTY = {
   title: "", description: "", price: "", type: "house", status: "for-sale", city: "", address: "",
@@ -131,10 +132,18 @@ export default function Admin() {
   const [editing, setEditing] = useState(null); // null | "new" | property
   const [error, setError] = useState("");
 
+  const { user } = useAuth();
+  const isDemo = user?.role === "demo";
+  const [photos, setPhotos] = useState({}); // inquiry id -> loaded photo list
+
   const load = useCallback(async () => {
     try {
-      const [p, i, sub] = await Promise.all([api("/properties?limit=48"), api("/inquiries"), api("/newsletter")]);
-      setProps(p.items);
+      const [first, i, sub] = await Promise.all([api("/properties?limit=48&page=1"), api("/inquiries"), api("/newsletter")]);
+      // the API pages at 48 per request: fetch the remaining pages so the table and stats cover every listing
+      const rest = await Promise.all(
+        Array.from({ length: Math.max(0, first.pages - 1) }, (_, n) => api(`/properties?limit=48&page=${n + 2}`))
+      );
+      setProps([...first.items, ...rest.flatMap((r) => r.items)]);
       setInquiries(i);
       setSubscribers(sub);
     } catch (e) {
@@ -147,25 +156,42 @@ export default function Admin() {
     load();
   }, [load]);
 
-  const remove = async (p) => {
+  // every admin action: show the server's message (e.g. "read-only demo") instead of failing silently
+  const run = async (fn) => {
+    setError("");
+    try {
+      await fn();
+      await load();
+    } catch (e) {
+      setError(e.message);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const remove = (p) => {
     if (!window.confirm(`Delete "${p.title}"? This cannot be undone.`)) return;
-    await api(`/properties/${p._id}`, { method: "DELETE" });
-    load();
+    run(() => api(`/properties/${p._id}`, { method: "DELETE" }));
   };
 
-  const markRead = async (i) => {
-    await api(`/inquiries/${i._id}/read`, { method: "PATCH" });
-    load();
+  const markRead = (i) => run(() => api(`/inquiries/${i._id}/read`, { method: "PATCH" }));
+
+  const removeInquiry = (i) => {
+    if (!window.confirm(`Delete the enquiry from ${i.name}?`)) return;
+    run(() => api(`/inquiries/${i._id}`, { method: "DELETE" }));
   };
 
-  const removeInquiry = async (i) => {
-    await api(`/inquiries/${i._id}`, { method: "DELETE" });
-    load();
+  const removeSubscriber = (sub) => {
+    if (!window.confirm(`Remove ${sub.email} from the newsletter?`)) return;
+    run(() => api(`/newsletter/${sub._id}`, { method: "DELETE" }));
   };
 
-  const removeSubscriber = async (sub) => {
-    await api(`/newsletter/${sub._id}`, { method: "DELETE" });
-    load();
+  const loadPhotos = async (i) => {
+    try {
+      const list = await api(`/inquiries/${i._id}/images`);
+      setPhotos((p) => ({ ...p, [i._id]: list }));
+    } catch (e) {
+      setError(e.message);
+    }
   };
 
   const unread = inquiries.filter((i) => !i.read).length;
@@ -186,7 +212,13 @@ export default function Admin() {
         <button className="btn-gold" onClick={() => setEditing("new")}><FaPlus /> Add property</button>
       </div>
 
-      {error && <p className="text-red-400 mb-6">{error}</p>}
+      {isDemo && (
+        <p className="glass rounded-2xl border-gold/40 px-6 py-4 mb-6 text-white/80">
+          <b className="text-gold">Demo mode:</b> you can look around the whole dashboard, but changes are disabled and
+          visitors' contact details are hidden.
+        </p>
+      )}
+      {error && <p className="text-red-400 mb-6" role="alert">{error}</p>}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
         {stats.map((s, i) => (
@@ -290,13 +322,18 @@ export default function Admin() {
                   · contact by {i.contactMethod}
                 </p>
               )}
-              {i.images?.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-3">
-                  {i.images.map((src, n) => (
-                    <img key={n} src={src} alt={`Photo ${n + 1} from ${i.name}`} className="w-28 h-28 rounded-lg object-cover border border-white/10" />
-                  ))}
-                </div>
-              )}
+              {i.imageCount > 0 &&
+                (photos[i._id] ? (
+                  <div className="flex flex-wrap gap-2 mt-3">
+                    {photos[i._id].map((src, n) => (
+                      <img key={n} src={src} alt={`Photo ${n + 1} from ${i.name}`} className="w-28 h-28 rounded-lg object-cover border border-white/10" />
+                    ))}
+                  </div>
+                ) : (
+                  <button className="btn-ghost !py-1.5 !px-4 text-sm mt-3" onClick={() => loadPhotos(i)}>
+                    Show {i.imageCount} photo{i.imageCount > 1 ? "s" : ""}
+                  </button>
+                ))}
               <p className="text-white/70 mt-3 leading-7 whitespace-pre-wrap">{i.message}</p>
               <div className="flex gap-3 mt-4">
                 {!i.read && <button className="btn-ghost !py-1.5 !px-4 text-sm" onClick={() => markRead(i)}><FaCheck /> Mark read</button>}

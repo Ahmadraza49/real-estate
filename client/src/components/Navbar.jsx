@@ -4,6 +4,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { FaBars, FaTimes, FaHeart } from "react-icons/fa";
 import { useAuth } from "../context/AuthContext";
 
+const isStaff = (user) => user?.role === "admin" || user?.role === "demo";
+
 const links = [
   { to: "/", label: "Home" },
   { to: "/properties", label: "Properties" },
@@ -53,7 +55,7 @@ export default function Navbar() {
               {l.label}
             </NavLink>
           ))}
-          {user?.role === "admin" && (
+          {isStaff(user) && (
             <NavLink to="/admin" className={linkClass}>Dashboard</NavLink>
           )}
         </nav>
@@ -107,7 +109,7 @@ export default function Navbar() {
               {user ? (
                 <>
                   <Link to="/favorites" onClick={() => setOpen(false)}>Favourites ({favorites.length})</Link>
-                  {user.role === "admin" && <Link to="/admin" onClick={() => setOpen(false)}>Dashboard</Link>}
+                  {isStaff(user) && <Link to="/admin" onClick={() => setOpen(false)}>Dashboard</Link>}
                   <button onClick={doLogout} className="text-left text-gold">Logout</button>
                 </>
               ) : (

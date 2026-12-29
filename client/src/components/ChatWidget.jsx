@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { FaRobot, FaTimes, FaPaperPlane, FaMicrophone, FaStop, FaVolumeUp, FaVolumeMute } from "react-icons/fa";
 import { api } from "../lib/api";
-import { canSpeak, speak, spokenAnswer, stopSpeaking } from "../lib/speech";
+import { canSpeak, speak, spokenAnswer } from "../lib/speech";
 
 const SpeechRecognition = typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
 

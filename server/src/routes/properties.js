@@ -14,7 +14,12 @@ const SORTS = {
 };
 
 router.get("/", async (req, res) => {
-  const { q, type, city, minPrice, maxPrice, beds, featured, status, sort = "newest" } = req.query;
+  // ?city[]=x would arrive as an array: take plain strings only
+  const one = (v) => (typeof v === "string" ? v : undefined);
+  const [q, type, city, minPrice, maxPrice, beds, featured, status] = ["q", "type", "city", "minPrice", "maxPrice", "beds", "featured", "status"].map(
+    (k) => one(req.query[k])
+  );
+  const sort = one(req.query.sort) || "newest";
   const page = Math.max(1, parseInt(req.query.page) || 1);
   const limit = Math.min(48, Math.max(1, parseInt(req.query.limit) || 9));
 
@@ -101,13 +106,21 @@ router.get("/meta/summary", async (_req, res) => {
 router.get("/:id", async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id))
     return res.status(404).json({ message: "Property not found" });
-  const property = await Property.findByIdAndUpdate(req.params.id, { $inc: { views: 1 } }, { new: true });
+  const property = await Property.findById(req.params.id);
   if (!property) return res.status(404).json({ message: "Property not found" });
   const similar = await Property.find({
     _id: { $ne: property._id },
     $or: [{ city: property.city }, { type: property.type }],
   }).limit(3);
   res.json({ property, similar });
+});
+
+// counted separately from GET, so refreshes, admin edits and bots reading the API don't inflate it;
+// the site calls this once per visitor session
+router.post("/:id/view", async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: "Property not found" });
+  await Property.updateOne({ _id: req.params.id }, { $inc: { views: 1 } });
+  res.json({ ok: true });
 });
 
 router.post("/", protect, adminOnly, async (req, res) => {

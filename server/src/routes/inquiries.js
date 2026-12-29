@@ -1,7 +1,8 @@
 import { Router } from "express";
 import mongoose from "mongoose";
 import Inquiry, { KINDS } from "../models/Inquiry.js";
-import { protect, adminOnly } from "../middleware/auth.js";
+import { protect, adminOnly, adminView } from "../middleware/auth.js";
+import { maskEmail, maskPhone } from "../mask.js";
 
 const router = Router();
 
@@ -69,8 +70,28 @@ router.post("/", async (req, res) => {
   res.status(201).json({ message: messages[kind] });
 });
 
-router.get("/", protect, adminOnly, async (_req, res) => {
-  res.json(await Inquiry.find().sort({ createdAt: -1 }).populate("property", "title"));
+router.get("/", protect, adminView, async (req, res) => {
+  // photos are large data URLs: the list only says how many there are, the admin loads them on demand
+  const list = await Inquiry.aggregate([
+    { $sort: { createdAt: -1 } },
+    { $addFields: { imageCount: { $size: { $ifNull: ["$images", []] } } } },
+    { $project: { images: 0 } },
+  ]);
+  await Inquiry.populate(list, { path: "property", select: "title" });
+  if (req.user.role === "demo")
+    list.forEach((i) => {
+      i.email = maskEmail(i.email);
+      i.phone = maskPhone(i.phone);
+      i.imageCount = 0;
+    });
+  res.json(list);
+});
+
+router.get("/:id/images", protect, adminOnly, async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: "Not found" });
+  const inquiry = await Inquiry.findById(req.params.id).select("images");
+  if (!inquiry) return res.status(404).json({ message: "Not found" });
+  res.json(inquiry.images || []);
 });
 
 router.patch("/:id/read", protect, adminOnly, async (req, res) => {

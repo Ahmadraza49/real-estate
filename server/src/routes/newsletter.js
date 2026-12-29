@@ -1,6 +1,7 @@
 import { Router } from "express";
 import Subscriber from "../models/Subscriber.js";
-import { protect, adminOnly } from "../middleware/auth.js";
+import { protect, adminOnly, adminView } from "../middleware/auth.js";
+import { maskEmail } from "../mask.js";
 
 const router = Router();
 
@@ -12,8 +13,9 @@ router.post("/", async (req, res) => {
   res.status(201).json({ message: "Thanks for subscribing! You'll hear from us about new listings." });
 });
 
-router.get("/", protect, adminOnly, async (_req, res) => {
-  res.json(await Subscriber.find().sort({ createdAt: -1 }));
+router.get("/", protect, adminView, async (req, res) => {
+  const subs = await Subscriber.find().sort({ createdAt: -1 }).lean();
+  res.json(req.user.role === "demo" ? subs.map((s) => ({ ...s, email: maskEmail(s.email) })) : subs);
 });
 
 router.delete("/:id", protect, adminOnly, async (req, res) => {

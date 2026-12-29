@@ -1,7 +1,17 @@
 import { Link } from "react-router-dom";
 import { FaFacebookF, FaInstagram, FaLinkedinIn, FaWhatsapp } from "react-icons/fa";
 import Newsletter from "./Newsletter";
-import { whatsappLink } from "../lib/config";
+import { SOCIAL_LINKS, whatsappLink } from "../lib/config";
+
+const YEAR = new Date().getFullYear();
+
+// only the accounts that are actually configured get an icon
+const socials = [
+  { Icon: FaFacebookF, href: SOCIAL_LINKS.facebook, label: "Facebook" },
+  { Icon: FaInstagram, href: SOCIAL_LINKS.instagram, label: "Instagram" },
+  { Icon: FaLinkedinIn, href: SOCIAL_LINKS.linkedin, label: "LinkedIn" },
+  { Icon: FaWhatsapp, href: whatsappLink(), label: "WhatsApp" },
+].filter((s) => s.href);
 
 export default function Footer() {
   return (
@@ -15,18 +25,22 @@ export default function Footer() {
             Premium homes, villas, apartments and plots, curated for people who want more than just a
             property.
           </p>
-          <div className="flex gap-3 mt-6">
-            {[FaFacebookF, FaInstagram, FaLinkedinIn, FaWhatsapp].map((Icon, i) => (
-              <a
-                key={i}
-                href={Icon === FaWhatsapp ? whatsappLink() : "#"}
-                aria-label="Social link"
-                className="w-10 h-10 grid place-items-center rounded-full border border-white/10 hover:border-gold hover:text-gold transition"
-              >
-                <Icon />
-              </a>
-            ))}
-          </div>
+          {socials.length > 0 && (
+            <div className="flex gap-3 mt-6">
+              {socials.map(({ Icon, href, label }) => (
+                <a
+                  key={label}
+                  href={href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={label}
+                  className="w-10 h-10 grid place-items-center rounded-full border border-white/10 hover:border-gold hover:text-gold transition"
+                >
+                  <Icon />
+                </a>
+              ))}
+            </div>
+          )}
           <div className="mt-8 max-w-sm"><Newsletter /></div>
         </div>
 
@@ -51,7 +65,7 @@ export default function Footer() {
         </div>
       </div>
       <div className="border-t border-white/10 py-6 text-center text-white/40 text-sm">
-        © {new Date().getFullYear()} Aurum Estates. All rights reserved.
+        © {YEAR} Aurum Estates. All rights reserved.
       </div>
     </footer>
   );

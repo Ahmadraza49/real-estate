@@ -20,6 +20,14 @@ export async function protect(req, res, next) {
 }
 
 export function adminOnly(req, res, next) {
+  if (req.user?.role === "demo")
+    return res.status(403).json({ message: "This is a read-only demo account, changes are disabled." });
   if (req.user?.role !== "admin") return res.status(403).json({ message: "Admin only" });
+  next();
+}
+
+// read-only admin pages: the real admin, or the public demo account
+export function adminView(req, res, next) {
+  if (req.user?.role !== "admin" && req.user?.role !== "demo") return res.status(403).json({ message: "Admin only" });
   next();
 }

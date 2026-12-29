@@ -6,6 +6,7 @@ import {
   FaChevronLeft, FaChevronRight, FaTimes, FaWhatsapp, FaPhoneAlt, FaEye,
 } from "react-icons/fa";
 import { api } from "../lib/api";
+import { useAuth } from "../context/AuthContext";
 import { formatPrice, formatArea, TYPE_LABELS } from "../lib/format";
 import PropertyCard from "../components/PropertyCard";
 import InquiryForm from "../components/InquiryForm";
@@ -180,6 +181,7 @@ export default function PropertyDetail() {
 
   useEffect(() => {
     let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset when moving to another property
     setData(null);
     setError("");
     api(`/properties/${id}`)
@@ -189,6 +191,16 @@ export default function PropertyDetail() {
       cancelled = true;
     };
   }, [id]);
+
+  // count one view per property per browser session (refreshes and the admin's own edits don't count)
+  const { user, loading: authLoading } = useAuth();
+  const isStaff = user?.role === "admin" || user?.role === "demo";
+  useEffect(() => {
+    const key = `viewed:${id}`;
+    if (authLoading || isStaff || sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, "1");
+    api(`/properties/${id}/view`, { method: "POST" }).catch(() => {});
+  }, [id, isStaff, authLoading]);
 
   if (error)
     return (

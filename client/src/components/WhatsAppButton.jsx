@@ -2,9 +2,11 @@ import { FaWhatsapp } from "react-icons/fa";
 import { whatsappLink } from "../lib/config";
 
 export default function WhatsAppButton() {
+  const href = whatsappLink();
+  if (!href) return null; // no number configured
   return (
     <a
-      href={whatsappLink()}
+      href={href}
       target="_blank"
       rel="noreferrer"
       aria-label="Chat with us on WhatsApp"

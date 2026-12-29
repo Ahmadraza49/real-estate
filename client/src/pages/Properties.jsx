@@ -33,6 +33,7 @@ export default function Properties() {
 
   useEffect(() => {
     let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- show the skeleton again while new filters load
     setData(null);
     setError("");
     api(`/properties?${qs}&limit=9`)
@@ -59,7 +60,7 @@ export default function Properties() {
         value={search}
         onChange={setSearch}
         onSubmit={() => set({ q: search.trim() })}
-        onPick={(patch, label) => {
+        onPick={(patch) => {
           setSearch("");
           set({ q: "", ...patch });
         }}

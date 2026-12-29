@@ -16,6 +16,7 @@ export default function SearchBox({ value, onChange, onSubmit, onPick }) {
   useEffect(() => {
     const q = value.trim();
     if (!q) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- clear the old suggestions when the box is emptied
       setItems([]);
       setDidYouMean(null);
       return;

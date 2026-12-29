@@ -313,17 +313,31 @@ const properties = [
   },
 ];
 
-export async function seedAdmin() {
-  const email = (process.env.ADMIN_EMAIL || "admin@estate.com").toLowerCase();
-  if (!(await User.findOne({ email }))) {
-    await User.create({
-      name: "Admin",
-      email,
-      password: process.env.ADMIN_PASSWORD || "Admin@123",
-      role: "admin",
-    });
-    console.log(`Admin created: ${email}`);
+async function ensureUser({ name, email, password, role }) {
+  email = email.toLowerCase();
+  const user = await User.findOne({ email }).select("+password");
+  if (!user) {
+    await User.create({ name, email, password, role });
+    console.log(`${name} account created: ${email}`);
+  } else if (user.role !== role || !(await user.matchPassword(password))) {
+    // .env is the source of truth: a new ADMIN_PASSWORD takes effect on the next start
+    user.role = role;
+    user.password = password;
+    await user.save();
+    console.log(`${name} account updated from .env: ${email}`);
   }
+}
+
+export async function seedAdmin() {
+  await ensureUser({
+    name: "Admin",
+    email: process.env.ADMIN_EMAIL || "admin@estate.com",
+    password: process.env.ADMIN_PASSWORD || "Admin@123",
+    role: "admin",
+  });
+  // optional public read-only account, so visitors (e.g. recruiters) can look around the dashboard safely
+  if (process.env.DEMO_EMAIL && process.env.DEMO_PASSWORD)
+    await ensureUser({ name: "Demo Admin", email: process.env.DEMO_EMAIL, password: process.env.DEMO_PASSWORD, role: "demo" });
 }
 
 export async function seedProperties({ force = false } = {}) {
